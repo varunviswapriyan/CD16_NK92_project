@@ -50,7 +50,7 @@ def profiles(df, types, out, fname):
                 top = max(top, np.nanmax(r[0] + r[1]))
                 ax.plot(F.CEN, r[0], color=col, lw=1.6, label=sex.capitalize())
                 ax.fill_between(F.CEN, r[0] - r[1], r[0] + r[1], color=col, alpha=.18, lw=0)
-            ax.set_title(f"{F.NICE.get(src, src)} day {day}", fontsize=9)
+            ax.set_title(f"{src.capitalize()} day {day}", fontsize=9)
             ax.set_xlim(0, 2000); ax.grid(color="#eee"); ax.tick_params(labelsize=7)
             if j == 0: ax.set_ylabel(f"{F.TITLE[t]}\nfraction of cells", color=F.TCOL[t], fontsize=8, fontweight="bold")
             if i == len(types) - 1: ax.set_xlabel("Distance from margin (um)", fontsize=8)
