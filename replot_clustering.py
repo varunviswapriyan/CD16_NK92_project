@@ -13,7 +13,7 @@ import numpy as np, pandas as pd
 import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 
 TYPES = ["CD4", "Tex_prog", "Mature_CD8", "Exhaust_CD8", "AR_Mature", "AR_Exhaust"]
-TITLE = {"CD4": "CD4+ T", "Tex_prog": "TCF1+ CD8+", "Mature_CD8": "Mature CD8+", "Exhaust_CD8": "Exhausted CD8+",
+TITLE = {"CD4": "CD4+ T", "Tex_prog": "Tex_prog", "Mature_CD8": "Mature CD8+", "Exhaust_CD8": "Exhausted CD8+",
          "AR_Mature": "AR+ Mature CD8+", "AR_Exhaust": "AR+ Exhausted CD8+"}
 PAIRS = [("CD4", "Exhaust_CD8"), ("Mature_CD8", "Exhaust_CD8"), ("Mature_CD8", "AR_Exhaust"),
          ("Tex_prog", "Exhaust_CD8"), ("Tex_prog", "Mature_CD8")]
@@ -22,16 +22,16 @@ DAYS = [14, 21]
 
 
 def panel(ax, df, col, ylab, title, hline=None):
-    """Four bar groups: Imaging data d14, d21 | Model d14, d21."""
-    pos, ticks, labs = 0.0, [], []
+    """Four bar groups: Imaging data d14, d21 | Model d14, d21. Empty slots are kept and labelled."""
+    pos, ticks, labs, missing = 0.0, [], [], []
     split_x = None
     for gi, src in enumerate(("data", "model")):
         for day in DAYS:
             s = df[(df.source == src) & (df.day == day)]
-            if col not in s.columns or not len(s): continue
             for k, (sex, c) in enumerate((("male", M_C), ("female", F_C))):
-                v = s[s.sex == sex][col].dropna().values
-                if len(v) == 0: continue
+                v = s[s.sex == sex][col].dropna().values if (col in s.columns and len(s)) else np.array([])
+                if len(v) == 0:
+                    missing.append(pos + .85 * k); continue
                 ax.bar(pos + .85 * k, v.mean(), .8, color=c,
                        yerr=v.std(ddof=1) / np.sqrt(len(v)) if len(v) > 1 else None,
                        capsize=3, ecolor="#444", linewidth=0)
@@ -47,6 +47,9 @@ def panel(ax, df, col, ylab, title, hline=None):
     ax.set_xticks(ticks); ax.set_xticklabels(labs, fontsize=8.5)
     ax.set_xlim(-0.8, pos - 1.2)
     top = ax.get_ylim()[1]
+    for mx in missing:
+        ax.text(mx, top * 0.015, "no cells", ha="center", va="bottom", rotation=90,
+                fontsize=6.5, color="#aaa")
     if split_x is not None:
         ax.text(split_x / 2 - 0.2, top * 1.02, "Imaging data", ha="center", fontsize=9, fontweight="bold", color="#333")
         ax.text(split_x + (pos - 1.2 - split_x) / 2, top * 1.02, "Model", ha="center", fontsize=9, fontweight="bold", color="#333")
