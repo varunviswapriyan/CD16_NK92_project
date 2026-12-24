@@ -37,8 +37,8 @@ DAYS = [7, 14, 21]
 BIN = 30.0  # um, area binning
 
 # subtypes, in the order they are plotted
-TYPES = ["Tex_prog", "Mature_CD8", "Exhaust_CD8", "AR_Mature", "AR_Exhaust", "CD4"]
-NICE = {"Tex_prog": "Tex_prog", "Mature_CD8": "Mature CD8+", "Exhaust_CD8": "Exhausted CD8+",
+TYPES = ["Total_CD8", "Tex_prog", "Mature_CD8", "Exhaust_CD8", "AR_Mature", "AR_Exhaust", "CD4"]
+NICE = {"Total_CD8": "Total CD8+", "Tex_prog": "Tex_prog", "Mature_CD8": "Mature CD8+", "Exhaust_CD8": "Exhausted CD8+",
         "AR_Mature": "AR+ mature CD8+", "AR_Exhaust": "AR+ exhausted CD8+", "CD4": "CD4+"}
 
 
@@ -72,6 +72,7 @@ def slide_values(path):
         "AR_Exhaust":  int((c8 & ar & tim).sum()),
         "CD4":         int(c4.sum()),
     }
+    rec["Total_CD8"] = int(c8.sum())
     # tumour area: area covered by cells the imaging software called "Tumor",
     # counted as occupied 30 um bins (the imaging annotation, so no hull choice is needed)
     tum = T == "Tumor"
@@ -128,8 +129,8 @@ def panel(ax, col, title, ylab, fold=False):
             mu = v.mean(); se = v.std(ddof=1) / np.sqrt(len(v)) if len(v) > 1 else 0.0
             ax.bar(x, mu, .3, color=c, alpha=.75, zorder=2)
             if se: ax.errorbar(x, mu, yerr=se, color="#333", lw=1, capsize=3, zorder=4)
-            ax.scatter(np.full(len(v), x) + np.linspace(-.07, .07, len(v)), v,
-                       s=9, color="#222", zorder=5, linewidths=0)
+            ax.scatter(np.full(len(v), x) + np.linspace(-.07, .07, len(v)), v, s=16,
+                       facecolors="none", edgecolors=c, linewidths=.9, zorder=5)
             top = max(top, mu + se, v.max())
     if top <= 0: top = 1.0
     pad = top * .06
@@ -160,7 +161,7 @@ def panel(ax, col, title, ylab, fold=False):
             ax.text((x0 + x1) / 2, y + pad * .12, s, ha="center", va="bottom", fontsize=9, color=c)
 
     if fold: ax.axhline(1.0, color="#999", lw=.8, ls=":", zorder=1)
-    ax.set_xticks(range(len(DAYS))); ax.set_xticklabels([f"Day {d}" for d in DAYS])
+    ax.set_xticks(range(len(DAYS))); ax.set_xticklabels([f"d{d}" for d in DAYS])
     ax.set_title(title, fontsize=11); ax.set_ylabel(ylab, fontsize=9)
     ax.set_ylim(0, lvl + pad * 3.4)
     ax.grid(axis="y", color="#eee", lw=.6); ax.set_axisbelow(True)
@@ -190,7 +191,7 @@ for fold, tag, sfx in ((False, "", "by_day"), (True, "fold change vs day 14, ", 
     for e in ("png", "pdf"): fig.savefig(f"{OUT}/Area_{sfx}.{e}", dpi=300)
     plt.close(fig)
 
-    fig, axs = plt.subplots(2, 3, figsize=(13.2, 8.0))
+    fig, axs = plt.subplots(2, 4, figsize=(16.4, 8.0))
     for ax, t in zip(axs.flat, TYPES):
         panel(ax, t, NICE[t], "fold change" if fold else "cells per section", fold)
     fig.suptitle(f"Imaging data — T cell subsets ({tag}one point per mouse)", fontsize=12.5)
